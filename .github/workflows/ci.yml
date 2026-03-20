@@ -1,0 +1,95 @@
+name: StreamFlow Protocol CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Smart Contract Tests ─────────────────────────────────────────────────
+  contracts:
+    name: Contract Tests + Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm" }
+      - run: npm ci
+      - run: npx hardhat compile
+      - run: npx hardhat test
+        env:
+          PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+      - run: npx hardhat coverage
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage/ }
+
+  # ── Gas Report ───────────────────────────────────────────────────────────
+  gas:
+    name: Gas Report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm" }
+      - run: npm ci && npx hardhat compile
+      - run: npx hardhat test
+        env:
+          REPORT_GAS: "true"
+          PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+
+  # ── Slither Security ─────────────────────────────────────────────────────
+  slither:
+    name: Slither Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with: { python-version: "3.11" }
+      - run: pip install slither-analyzer
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "npm" }
+      - run: npm ci && npx hardhat compile
+      - name: Run Slither
+        run: |
+          slither contracts/ \
+            --solc-remaps "@openzeppelin=$(pwd)/node_modules/@openzeppelin @chainlink=$(pwd)/node_modules/@chainlink" \
+            --exclude-dependencies \
+            --json slither-report.json || true
+      - uses: actions/upload-artifact@v4
+        with: { name: slither-report, path: slither-report.json }
+
+  # ── Backend Tests ────────────────────────────────────────────────────────
+  backend:
+    name: Backend Lint + Start Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: cd backend && npm ci
+      - name: Check server starts
+        run: |
+          cd backend
+          timeout 5 node server.js || exit_code=$?
+          # Exit code 124 = timeout (server was running), anything else is a real error
+          if [ "${exit_code}" != "124" ] && [ "${exit_code}" != "0" ]; then
+            echo "Server failed to start (exit $exit_code)"
+            exit 1
+          fi
+          echo "Server started successfully"
+
+  # ── Frontend ─────────────────────────────────────────────────────────────
+  frontend:
+    name: Frontend Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache-dependency-path: frontend/package-lock.json }
+      - run: cd frontend && npm ci
+      - run: cd frontend && npx tsc --noEmit
+      - run: cd frontend && npm run build
+        env:
+          NEXT_PUBLIC_RPC_URL: "https://eth-sepolia.g.alchemy.com/v2/demo"
+          NEXT_PUBLIC_BACKEND_URL: "http://localhost:4000"

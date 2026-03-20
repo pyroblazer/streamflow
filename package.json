@@ -1,0 +1,27 @@
+{
+  "name": "streamflow-protocol",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "compile":        "npx hardhat compile",
+    "test":           "npx hardhat test",
+    "test:coverage":  "npx hardhat coverage",
+    "test:gas":       "REPORT_GAS=true npx hardhat test",
+    "node":           "npx hardhat node",
+    "deploy:local":   "npx hardhat run scripts/deploy.ts --network localhost",
+    "deploy:sepolia": "npx hardhat run scripts/deploy.ts --network sepolia",
+    "dev:backend":    "cd backend && npm run dev",
+    "dev:frontend":   "cd frontend && npm run dev",
+    "infra:up":       "docker-compose up -d postgres redis",
+    "infra:down":     "docker-compose down"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.0.0",
+    "@chainlink/contracts": "^0.8.0",
+    "dotenv": "^16.0.0",
+    "hardhat": "^2.22.0",
+    "typescript": "^5.0.0",
+    "ts-node": "^10.9.0"
+  }
+}

@@ -1,0 +1,36 @@
+specVersion: 0.0.5
+schema:
+  file: ./schema.graphql
+
+dataSources:
+  - kind: ethereum
+    name: StreamFlowV2
+    network: sepolia
+    source:
+      # Replace with deployed address after deploy:sepolia
+      address: "0x0000000000000000000000000000000000000000"
+      abi: StreamFlowV2
+      startBlock: 0
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Stream
+        - Withdrawal
+        - Cancellation
+        - User
+        - Protocol
+      abis:
+        - name: StreamFlowV2
+          file: ../artifacts/contracts/StreamFlowV2.sol/StreamFlowV2.json
+      eventHandlers:
+        - event: StreamCreated(indexed bytes32,indexed address,indexed address,address,uint256,uint256,uint256,uint256)
+          handler: handleStreamCreated
+        - event: StreamWithdrawn(indexed bytes32,indexed address,address,uint256,uint256)
+          handler: handleStreamWithdrawn
+        - event: StreamCancelled(indexed bytes32,indexed address,uint256,uint256,uint256)
+          handler: handleStreamCancelled
+        - event: StreamAutoFinalized(indexed bytes32,uint256)
+          handler: handleStreamAutoFinalized
+      file: ./src/mapping.ts

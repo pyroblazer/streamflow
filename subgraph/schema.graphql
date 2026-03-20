@@ -1,0 +1,66 @@
+type Stream @entity {
+  id: ID!                     # streamId (bytes32 as hex)
+  sender: Bytes!              # address
+  receiver: Bytes!            # address (original)
+  token: Bytes!               # address(0) = ETH
+  flowRate: BigInt!           # wei/sec
+  deposit: BigInt!            # net deposit after fee
+  startTime: BigInt!
+  lastWithdrawTime: BigInt!
+  totalWithdrawn: BigInt!
+  status: Int!                # 0=Active 1=Cancelled 2=Exhausted
+  nftTokenId: BigInt!
+
+  # Computed
+  depositEth: BigDecimal!
+  flowRatePerHour: BigDecimal!
+  progressPercent: BigDecimal!
+
+  # Relations
+  withdrawals: [Withdrawal!]! @derivedFrom(field: "stream")
+  cancellation: Cancellation @derivedFrom(field: "stream")
+
+  createdAtBlock: BigInt!
+  createdAtTx: Bytes!
+}
+
+type Withdrawal @entity {
+  id: ID!
+  stream: Stream!
+  recipient: Bytes!
+  token: Bytes!
+  amount: BigInt!
+  amountEth: BigDecimal!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  txHash: Bytes!
+}
+
+type Cancellation @entity {
+  id: ID!
+  stream: Stream!
+  cancelledBy: Bytes!
+  refundToSender: BigInt!
+  amountToReceiver: BigInt!
+  autoFinalized: Boolean!
+  timestamp: BigInt!
+}
+
+type User @entity {
+  id: ID!                     # address
+  totalSent: BigInt!
+  totalReceived: BigInt!
+  activeStreamsSent: Int!
+  activeStreamsReceived: Int!
+  streamsSent: [Stream!]!     @derivedFrom(field: "sender")
+}
+
+type Protocol @entity {
+  id: ID!                     # "global"
+  totalStreams: Int!
+  activeStreams: Int!
+  totalVolumeWei: BigInt!
+  totalWithdrawnWei: BigInt!
+  totalFeesCollected: BigInt!
+  lastUpdated: BigInt!
+}
